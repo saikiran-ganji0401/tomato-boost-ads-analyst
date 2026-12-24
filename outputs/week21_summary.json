@@ -1,0 +1,47 @@
+{
+  "affected_city": "Kolkata",
+  "week_20": {
+    "gmv_inr": 1895020.0,
+    "sessions": 19664,
+    "delivered_orders": 3344,
+    "conversion_rate": 0.17005695687550854,
+    "aov_inr": 566.6925837320574
+  },
+  "week_21": {
+    "gmv_inr": 1498844.0,
+    "sessions": 19382,
+    "delivered_orders": 2704,
+    "conversion_rate": 0.13951088638943349,
+    "aov_inr": 554.3062130177515
+  },
+  "gmv_change_inr": -396176.0,
+  "decomposition_inr": {
+    "traffic": -27176.344589096825,
+    "conversion": -335506.90899941995,
+    "average_order_value": -33492.74641148326
+  },
+  "calendar": {
+    "week_20": {
+      "rain_mm": 90.80000000000001,
+      "festival_days": 0
+    },
+    "week_21": {
+      "rain_mm": 240.69999999999996,
+      "festival_days": 0
+    }
+  },
+  "app_version_benchmark": {
+    "platform": "android",
+    "comparison_app_version": "7.3.5",
+    "suspect_app_version": "7.4.0",
+    "comparison_conversion_rate": 0.1733902249806051,
+    "suspect_conversion_rate": 0.09334735734946095,
+    "suspect_sessions": 7606,
+    "suspect_delivered_orders": 710,
+    "estimated_order_shortfall": 608.8060512024824,
+    "estimated_gmv_shortfall_inr": 340783.9032638031,
+    "share_of_city_week_gmv_decline": 0.860183108678474,
+    "interpretation": "Benchmark estimate, not a causal effect: applies the same-city, same-week Android 7.3.5 conversion rate to Android 7.4.0 sessions."
+  },
+  "caveat": "The version comparison is observational and may reflect differences in users or app-version assignment; no client-side error logs are present in the data."
+}

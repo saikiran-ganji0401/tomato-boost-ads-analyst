@@ -1,0 +1,78 @@
+{
+  "design": "Early-city versus not-yet-launched-city difference-in-differences",
+  "treatment_cities": [
+    "Bengaluru",
+    "Chennai",
+    "Hyderabad",
+    "Pune"
+  ],
+  "control_cities": [
+    "Ahmedabad",
+    "Delhi",
+    "Jaipur",
+    "Kolkata",
+    "Mumbai"
+  ],
+  "pre_period_weeks": [
+    1,
+    8
+  ],
+  "clean_post_period_weeks": [
+    9,
+    16
+  ],
+  "treatment_date": "2026-06-01",
+  "late_city_rollout_date": "2026-07-27",
+  "city_clusters": 9,
+  "controls": [
+    "city fixed effects",
+    "week fixed effects",
+    "rainfall",
+    "festival days"
+  ],
+  "inference": "City-clustered standard errors with t critical values using 8 degrees of freedom; only nine city clusters, so intervals and p-values are approximate.",
+  "pretrend_differential_gmv_per_week": {
+    "estimate": 3169.228564131714,
+    "standard_error": 3217.7222567922777,
+    "ci_95_low": -4250.852265969759,
+    "ci_95_high": 10589.309394233187,
+    "p_value_t_clusters_minus_1_df": 0.3535057221785465
+  },
+  "pretrend_specification": "City and week fixed effects plus rainfall; festival days are omitted because they are collinear with fixed effects in the pre-period.",
+  "incremental_orders": {
+    "estimate": 67.52789110134397,
+    "standard_error": 24.527188424319903,
+    "ci_95_low": 10.968093169930526,
+    "ci_95_high": 124.08768903275741,
+    "p_value_t_clusters_minus_1_df": 0.024935902514230186,
+    "treated_city_weeks": 32,
+    "estimated_total_increment": 2160.892515243007,
+    "estimated_total_ci_95": [
+      350.97898143777684,
+      3970.806049048237
+    ]
+  },
+  "incremental_gmv_inr": {
+    "estimate": 33289.967889666164,
+    "standard_error": 16648.996707529528,
+    "ci_95_low": -5102.687364897465,
+    "ci_95_high": 71682.62314422979,
+    "p_value_t_clusters_minus_1_df": 0.08057638784551059,
+    "treated_city_weeks": 32,
+    "estimated_total_increment": 1065278.9724693173,
+    "estimated_total_ci_95": [
+      -163285.99567671889,
+      2293843.940615353
+    ]
+  },
+  "treatment_period_ad_spend_inr": 1905952.8300000178,
+  "incremental_roas": {
+    "estimate": 0.5589220025289436,
+    "ci_95_low": -0.08567158279395475,
+    "ci_95_high": 1.203515587851842
+  },
+  "attributed_roas_same_click_window": 3.6389027529080744,
+  "attributed_gmv_inr_same_click_window": 6935577.0,
+  "attributed_ad_spend_inr_same_click_window": 1905952.8300000178,
+  "interpretation": "The DID coefficient is an intention-to-treat effect of city rollout availability, not the effect on restaurants that chose to advertise. The pretrend estimate is a diagnostic; a non-significant result does not prove parallel trends."
+}

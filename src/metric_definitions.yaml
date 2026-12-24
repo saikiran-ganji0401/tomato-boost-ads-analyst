@@ -1,0 +1,121 @@
+version: 1
+currency: INR
+timezone: Asia/Kolkata
+
+semantic_layer:
+  tables:
+    dim_restaurants:
+      grain: "one row per restaurant_id"
+      columns: [restaurant_id, name, city, cuisine, rating, avg_item_price, onboarded_at]
+    dim_cities:
+      grain: "one row per canonical city"
+      columns: [city]
+    dim_campaigns:
+      grain: "one row per campaign_id"
+      columns: [campaign_id, restaurant_id, start_date, end_date, cpc_bid_inr, daily_budget_inr, objective]
+    dim_dates:
+      grain: "one row per date"
+      columns: [date, week_number, week_start, week_end]
+    dim_city_calendar:
+      grain: "one row per city and date"
+      columns: [city, date, week_number, week_start, week_end, rain_mm, is_festival, festival_name]
+    fct_orders:
+      grain: "one row per deduplicated order_id"
+      columns: [order_id, restaurant_id, customer_id, city, source_city, order_date, order_ts, platform, app_version, payment_method, items_value_inr, delivery_fee_inr, discount_inr, status, gmv_inr, net_merchandise_value_inr]
+    fct_ad_clicks:
+      grain: "one row per click_id"
+      columns: [click_id, restaurant_id, customer_id, campaign_id, click_date, click_ts, platform, cost_inr]
+    fct_attributed_orders:
+      grain: "one row per attributed delivered order_id"
+      columns: [order_id, restaurant_id, customer_id, city, order_date, order_ts, attributed_gmv_inr, click_id, campaign_id, click_ts]
+    fct_ad_impressions:
+      grain: "one row per campaign_id and date"
+      columns: [campaign_id, date, impressions, viewable_impressions]
+    fct_sessions:
+      grain: "one row per city, date, platform, and app_version"
+      columns: [city, date, platform, app_version, sessions]
+  relationships:
+    - "dim_campaigns.restaurant_id -> dim_restaurants.restaurant_id"
+    - "fct_orders.restaurant_id -> dim_restaurants.restaurant_id"
+    - "fct_ad_clicks.campaign_id -> dim_campaigns.campaign_id"
+    - "fct_ad_clicks.restaurant_id -> dim_restaurants.restaurant_id"
+    - "fct_attributed_orders.order_id -> fct_orders.order_id"
+    - "fct_attributed_orders.click_id -> fct_ad_clicks.click_id"
+    - "fct_ad_impressions.campaign_id -> dim_campaigns.campaign_id"
+    - "fct_sessions.city,date -> dim_city_calendar.city,date"
+
+dataset:
+  raw_directory: "raw"
+  first_date: "2026-04-06"
+  last_date: "2026-10-04"
+  week_definition: "Sequential Monday-to-Sunday weeks, with week 1 beginning 2026-04-06."
+  week_21_dates: ["2026-08-24", "2026-08-30"]
+
+data_policies:
+  raw_files: "Keep source CSVs unchanged; apply cleaning in modeled views."
+  order_id_duplicates:
+    rule: "One row per order_id. Collapse duplicate records only when transaction fields agree after city canonicalization and missing customer IDs are coalesced."
+    audit: "1,200 repeated order_id groups (1,195 exact duplicate pairs and 5 pairs differing only by city alias or a missing customer_id)."
+  order_city:
+    rule: "Use restaurants.city as the canonical city for an order; retain the source orders.city only as raw lineage."
+    observed_aliases:
+      Bangalore: Bengaluru
+      Bombay: Mumbai
+      Calcutta: Kolkata
+      New Delhi: Delhi
+    audit: "369 order rows use one of these noncanonical city labels."
+  customer_id:
+    rule: "For duplicate order_id rows, coalesce a missing customer_id from its matching row; leave otherwise-missing IDs unknown and exclude them from customer attribution."
+    audit: "400 raw order rows across 400 order IDs have missing customer_id; 3 IDs are recoverable from their duplicate row, leaving 397 unique orders with unknown customer_id."
+  order_status:
+    primary_business_orders: "delivered only"
+    order_attempt_reporting: "Retain delivered, cancelled, and payment_failed as separate statuses."
+
+metrics:
+  gmv:
+    definition: "Sum of items_value_inr for delivered, deduplicated orders."
+    includes: "Gross merchandise value before discounts."
+    excludes: "Cancelled and payment_failed attempts; delivery fees."
+    rationale: "Use merchandise value as GMV and avoid counting unsuccessful attempts as completed sales."
+    sensitivity: "Also report delivered net merchandise value as SUM(items_value_inr - discount_inr); do not add delivery_fee_inr to GMV."
+  ad_spend:
+    definition: "Sum of cost_inr across unique ad click records."
+    excludes: "Campaign bids and daily budgets; these are not realized spend."
+  ctr:
+    definition: "Unique ad clicks divided by served impressions."
+    denominator: "impressions"
+    secondary_metric: "Viewable CTR = unique ad clicks divided by viewable_impressions."
+  click_attribution:
+    window_days: 7
+    rule: "Match a click to a delivered order when customer_id and restaurant_id match and the click occurred no more than 7 days before the order."
+    multiple_clicks: "Credit each order once to its nearest preceding eligible click; break equal-time ties by click_id."
+    unknown_customer: "Do not attribute orders with a missing customer_id."
+    sensitivity: "Recalculate attribution with a 1-day window."
+  conversion_rate:
+    definition: "Distinct delivered orders attributed by click_attribution divided by unique ad clicks."
+    note: "This follows the metric spec's orders-divided-by-clicks definition; it can exceed 100% if a click precedes multiple orders."
+  click_to_order_share:
+    definition: "Unique ad clicks credited with at least one delivered order divided by unique ad clicks."
+    note: "Use this for questions phrased as the share of clicks that led to an order."
+  attributed_roas:
+    definition: "GMV from delivered orders attributed by click_attribution divided by ad_spend."
+    note: "Attribution is not evidence that Boost caused the order."
+  incremental_roas:
+    definition: "Difference-in-differences estimate of incremental delivered-order GMV divided by ad spend in the evaluated treatment period."
+    treatment: "City-level Boost availability from the rollout dates in raw/README.md; interpret as an intention-to-treat effect."
+    primary_comparison_period: "Early-launch cities after 2026-06-01 through 2026-07-26 versus not-yet-launched cities; pre-period begins 2026-04-06."
+    required_checks: "Show pre-treatment trends and report confidence intervals and small-cluster limitations."
+    assumptions: "Parallel trends, no anticipation, and no cross-city spillovers; only parallel trends are empirically diagnosed here."
+  incremental_orders:
+    definition: "Difference-in-differences estimate of additional distinct delivered orders attributable to city-level Boost availability."
+    note: "Estimate using the same treatment definition, comparison period, and inference approach as incremental_roas."
+  average_order_value:
+    definition: "Delivered-order GMV divided by distinct delivered orders."
+  active_campaign:
+    definition: "A campaign is active on a date when start_date <= date <= end_date."
+
+analysis_caveats:
+  - "Restaurant campaign adoption is voluntary; advertiser-versus-non-advertiser comparisons are descriptive and subject to selection bias."
+  - "The 7-day click window is an explicit analytical choice, not a source-system attribution rule; include the 1-day sensitivity."
+  - "Difference-in-differences relies on no anticipation and no cross-city spillovers; the pretrend check does not prove parallel trends."
+  - "The city rollout has only nine city clusters; uncertainty estimates should acknowledge the small number of clusters."
