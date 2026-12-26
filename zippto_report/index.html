@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>Zippto | Night Owl</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: #101d2e;
+      --panel-raised: #142338;
+      --line: #23344a;
+      --text: #eef5ff;
+      --muted: #91a2ba;
+      --cyan: #45d5f5;
+      --blue: #4da6ff;
+      --green: #56d6a3;
+      --amber: #ffbc67;
+      --red: #ff7588;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% -12%, rgba(69, 213, 245, .12), transparent 36rem),
+        var(--bg);
+      color: var(--text);
+      font: 14px/1.5 "DM Sans", sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .shell { max-width: 1440px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 42px) 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 220px; }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border: 1px solid rgba(69, 213, 245, .4); border-radius: 14px;
+      background: linear-gradient(145deg, rgba(69, 213, 245, .2), rgba(77, 166, 255, .06));
+      color: var(--cyan); font: 700 15px "Space Grotesk", sans-serif;
+    }
+    .brand-name { font: 700 15px "Space Grotesk", sans-serif; letter-spacing: .12em; }
+    .brand-sub { color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+    .nav button {
+      background: transparent; border: 1px solid transparent; border-radius: 9px;
+      color: var(--muted); padding: 9px 12px; cursor: pointer; transition: .18s ease;
+    }
+    .nav button:hover, .nav button[aria-current="page"] {
+      background: rgba(69, 213, 245, .09); border-color: rgba(69, 213, 245, .2); color: var(--cyan);
+    }
+    .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 26px; }
+    .filter { display: grid; gap: 5px; }
+    .filter label { color: var(--muted); font-size: 11px; letter-spacing: .05em; }
+    .filter input, .filter select {
+      min-width: 150px; height: 38px; padding: 0 10px; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+    }
+    .filter input:focus, .filter select:focus { outline: 1px solid var(--cyan); }
+    .filter-hint { color: var(--muted); font-size: 12px; margin: 0 0 9px 4px; }
+    .page { display: none; }
+    .page.active { display: block; animation: enter .22s ease-out; }
+    @keyframes enter { from { opacity: .45; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    .page-heading { margin: 0 0 4px; font: 600 clamp(24px, 3vw, 34px) "Space Grotesk", sans-serif; letter-spacing: -.035em; }
+    .page-kicker { color: var(--cyan); font-size: 11px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
+    .page-description { color: var(--muted); margin: 0 0 22px; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+    .cards.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .card, .panel, .recommendation {
+      border: 1px solid var(--line); border-radius: 14px;
+      background: linear-gradient(150deg, rgba(20, 35, 56, .98), rgba(16, 29, 46, .98));
+      box-shadow: 0 10px 34px rgba(0, 0, 0, .12);
+    }
+    .card { min-height: 112px; padding: 16px 17px; }
+    .card-label { color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+    .card-value { margin-top: 11px; font: 600 clamp(20px, 2vw, 28px) "Space Grotesk", sans-serif; letter-spacing: -.035em; }
+    .card-note { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .accent { color: var(--cyan); }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+    .panel { min-width: 0; padding: 18px 18px 12px; }
+    .panel.span-4 { grid-column: span 4; }
+    .panel.span-5 { grid-column: span 5; }
+    .panel.span-6 { grid-column: span 6; }
+    .panel.span-7 { grid-column: span 7; }
+    .panel.span-8 { grid-column: span 8; }
+    .panel.span-12 { grid-column: span 12; }
+    .panel h2 { margin: 0; font: 600 15px "Space Grotesk", sans-serif; }
+    .panel p { margin: 4px 0 14px; color: var(--muted); font-size: 11px; }
+    .chart-wrap { height: 265px; position: relative; }
+    .chart-wrap.short { height: 225px; }
+    .chart-wrap.tall { height: 300px; }
+    .note {
+      margin-top: 18px; padding: 12px 15px; border: 1px solid rgba(69, 213, 245, .2);
+      border-radius: 10px; background: rgba(69, 213, 245, .055); color: var(--muted); font-size: 12px;
+    }
+    .recommendation { padding: clamp(20px, 4vw, 34px); margin: 20px 0; }
+    .recommendation h2 { margin: 0 0 12px; font: 600 21px "Space Grotesk", sans-serif; }
+    .recommendation .lead { color: var(--cyan); font: 600 clamp(18px, 2vw, 23px) "Space Grotesk", sans-serif; }
+    .recommendation h3 { margin: 25px 0 9px; font: 600 15px "Space Grotesk", sans-serif; }
+    .recommendation ul { margin: 0; padding-left: 19px; color: #d4deed; }
+    .recommendation li { margin: 8px 0; }
+    .fine-print { color: var(--muted); font-size: 11px; margin-top: 22px; }
+    footer { margin-top: 26px; color: #687b94; font-size: 11px; text-align: center; }
+    @media (max-width: 1050px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .nav { justify-content: flex-start; }
+      .cards.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .panel.span-4, .panel.span-5 { grid-column: span 6; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding-top: 18px; }
+      .nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .nav button { text-align: left; }
+      .cards, .cards.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel.span-4, .panel.span-5, .panel.span-6, .panel.span-7, .panel.span-8 { grid-column: span 12; }
+      .filter input, .filter select { min-width: 134px; }
+    }
+    @media (max-width: 390px) { .cards, .cards.five { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Zippto Night Owl dashboard">
+        <div class="brand-mark" aria-hidden="true">Z</div>
+        <div>
+          <div class="brand-name">ZIPPTO <span class="accent">|</span> NIGHT OWL</div>
+          <div class="brand-sub">Night-time delivery intelligence</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Report pages">
+        <button type="button" data-page="overview" aria-current="page">Executive Overview</button>
+        <button type="button" data-page="operations">Night Operations</button>
+        <button type="button" data-page="experiment">Experiment Analysis</button>
+        <button type="button" data-page="cfo">CFO Recommendations</button>
+      </nav>
+    </header>
+
+    <section id="dateFilters" class="filters" aria-label="Report filters">
+      <div class="filter"><label for="dateFrom">FROM</label><input id="dateFrom" type="date"></div>
+      <div class="filter"><label for="dateTo">TO</label><input id="dateTo" type="date"></div>
+      <div id="cityControl" class="filter"><label for="cityFilter">CITY</label><select id="cityFilter"><option value="">All cities</option></select></div>
+      <p class="filter-hint">Date filters also apply to experiment weekly charts.</p>
+    </section>
+
+    <main>
+      <section id="overview" class="page active" aria-labelledby="overviewTitle">
+        <div class="page-kicker">Business performance</div>
+        <h1 id="overviewTitle" class="page-heading">Executive Overview</h1>
+        <p class="page-description">Orders, GMV and night-time service performance at a glance.</p>
+        <div id="overviewCards" class="cards five"></div>
+        <div class="grid">
+          <article class="panel span-8">
+            <h2>Daily Delivered Orders</h2><p>Delivered orders across the selected cities and dates.</p>
+            <div class="chart-wrap tall"><canvas id="execTrend" aria-label="Daily delivered orders chart"></canvas></div>
+          </article>
+          <article class="panel span-4">
+            <h2>Order Distribution: Day vs Night</h2><p>Night/day split from 28 September onward.</p>
+            <div class="chart-wrap tall"><canvas id="daypart" aria-label="Day and night order distribution chart"></canvas></div>
+          </article>
+          <article class="panel span-12">
+            <h2>Net GMV by City</h2><p>Net merchandise value over the selected date range.</p>
+            <div class="chart-wrap"><canvas id="cityGmv" aria-label="Net GMV by city chart"></canvas></div>
+          </article>
+        </div>
+        <div class="note">The order-share and daypart measures follow the Power BI report’s 28 September 2026 start-date rule. Use the filters to compare dates and cities.</div>
+      </section>
+
+      <section id="operations" class="page" aria-labelledby="operationsTitle">
+        <div class="page-kicker">00:00–04:00 IST</div>
+        <h1 id="operationsTitle" class="page-heading">Night Operations</h1>
+        <p class="page-description">Service reliability, customer refunds and contribution across the overnight window.</p>
+        <div id="operationsCards" class="cards"></div>
+        <div class="grid">
+          <article class="panel span-7">
+            <h2>Daily Night Orders</h2><p>Night orders by day for the selected cities.</p>
+            <div class="chart-wrap tall"><canvas id="nightTrend" aria-label="Daily night orders chart"></canvas></div>
+          </article>
+          <article class="panel span-5">
+            <h2>Night Orders by City</h2><p>Delivered night orders in the selected period.</p>
+            <div class="chart-wrap tall"><canvas id="nightCityOrders" aria-label="Night orders by city chart"></canvas></div>
+          </article>
+          <article class="panel span-6">
+            <h2>Night Contribution by City</h2><p>Contribution before fixed night-store costs.</p>
+            <div class="chart-wrap"><canvas id="cityContribution" aria-label="Night contribution before fixed costs chart"></canvas></div>
+          </article>
+          <article class="panel span-6">
+            <h2>Final Night Contribution by City</h2><p>Contribution after fixed night-store costs.</p>
+            <div class="chart-wrap"><canvas id="cityFinalContribution" aria-label="Night contribution after fixed costs chart"></canvas></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="experiment" class="page" aria-labelledby="experimentTitle">
+        <div class="page-kicker">Free delivery test · control vs treatment</div>
+        <h1 id="experimentTitle" class="page-heading">Experiment Analysis</h1>
+        <p class="page-description">Order growth and contribution economics for the night free-delivery experiment.</p>
+        <div id="experimentCards" class="cards"></div>
+        <div class="grid">
+          <article class="panel span-4">
+            <h2>Night Order Conversion</h2><p>Control compared with free delivery.</p>
+            <div class="chart-wrap short"><canvas id="conversion" aria-label="Night order conversion comparison"></canvas></div>
+          </article>
+          <article class="panel span-4">
+            <h2>Contribution per Assigned User</h2><p>Contribution before fixed store costs.</p>
+            <div class="chart-wrap short"><canvas id="userContribution" aria-label="Contribution per assigned user comparison"></canvas></div>
+          </article>
+          <article class="panel span-4">
+            <h2>Night Average Order Value</h2><p>Average order value by experiment group.</p>
+            <div class="chart-wrap short"><canvas id="nightAov" aria-label="Night average order value comparison"></canvas></div>
+          </article>
+          <article class="panel span-12">
+            <h2>Weekly Treatment Lift</h2><p>Change in night orders per assigned user vs control.</p>
+            <div class="chart-wrap"><canvas id="weeklyLift" aria-label="Weekly treatment lift chart"></canvas></div>
+          </article>
+          <article class="panel span-6">
+            <h2>Weekly Night Order Conversion</h2><p>Control and free-delivery conversion by week.</p>
+            <div class="chart-wrap"><canvas id="weeklyConversion" aria-label="Weekly night order conversion chart"></canvas></div>
+          </article>
+          <article class="panel span-6">
+            <h2>Weekly Orders per Assigned User</h2><p>Control and free-delivery order frequency by week.</p>
+            <div class="chart-wrap"><canvas id="weeklyOrders" aria-label="Weekly orders per assigned user chart"></canvas></div>
+          </article>
+        </div>
+        <div class="note">Experiment-group summary cards use the full experiment period. Weekly charts follow the selected date range; city filters do not apply to the experiment aggregates.</div>
+      </section>
+
+      <section id="cfo" class="page" aria-labelledby="cfoTitle">
+        <div class="page-kicker">CFO decision · night free-delivery experiment</div>
+        <h1 id="cfoTitle" class="page-heading">Recommendations</h1>
+        <div id="cfoCards" class="cards"></div>
+        <article class="recommendation">
+          <div class="lead">Do not continue blanket free night delivery in its current form.</div>
+          <h3>What the experiment tells us</h3>
+          <ul>
+            <li>Free delivery increased night orders per assigned user by <strong>14.86%</strong>.</li>
+            <li>Night-order conversion improved by only <strong>0.35 percentage points</strong>; this difference was not statistically significant.</li>
+            <li>Contribution per assigned user declined from <strong>₹38.44 to ₹25.71</strong> (approximately 33.1% lower).</li>
+            <li>An average delivery fee of approximately <strong>₹17.05 per treatment order</strong> is required to match control contribution, assuming order volume remains unchanged.</li>
+          </ul>
+          <h3>Recommended action</h3>
+          <ul>
+            <li>Test a partial delivery fee around the calculated break-even level.</li>
+            <li>Run a follow-up controlled experiment to measure demand sensitivity and contribution impact.</li>
+            <li>Consider targeted free delivery for customer segments or time windows where incremental contribution justifies the subsidy.</li>
+            <li>Monitor overall night-segment profitability, including fixed night-store costs.</li>
+          </ul>
+          <p class="fine-print"><strong>Decision principle:</strong> Optimise for incremental contribution, not order growth alone.</p>
+          <p class="fine-print">The ₹17.05 break-even estimate is static and excludes fixed night-store costs. Actual demand may change when a delivery fee is introduced.</p>
+        </article>
+      </section>
+    </main>
+    <footer>Zippto Night Owl · Recreated from the supplied Power BI report · Values and assumptions reflect the embedded report model.</footer>
+  </div>
+
+  <script>
+    const chartRegistry = new Map();
+    const palette = ["#45d5f5", "#4da6ff", "#56d6a3", "#ffbc67", "#b79aff"];
+    const cutoff = "2026-09-28";
+    const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+    const preciseMoney = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const compactMoney = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 });
+    const integer = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+    const pct = value => `${Number(value || 0).toFixed(2)}%`;
+    const table = name => report.tables[name];
+    let report;
+    let currentPage = "overview";
+
+    function selected(rows, dateKey = "order_date") {
+      const from = document.getElementById("dateFrom").value;
+      const to = document.getElementById("dateTo").value;
+      const city = document.getElementById("cityFilter").value;
+      return rows.filter(row => {
+        const date = String(row[dateKey] || "").slice(0, 10);
+        return (!date || ((!from || date >= from) && (!to || date <= to))) &&
+          (!city || !row.city || row.city === city);
+      });
+    }
+
+    function sum(rows, key) {
+      return rows.reduce((total, row) => total + (Number(row[key]) || 0), 0);
+    }
+
+    function groupSum(rows, key, valueKey) {
+      const grouped = new Map();
+      for (const row of rows) grouped.set(row[key], (grouped.get(row[key]) || 0) + (Number(row[valueKey]) || 0));
+      return grouped;
+    }
+
+    function aggregateNight(rows) {
+      return selected(rows).filter(row => row.daypart === "Night");
+    }
+
+    function card(label, value, note = "") {
+      return `<article class="card"><div class="card-label">${label}</div><div class="card-value">${value}</div>${note ? `<div class="card-note">${note}</div>` : ""}</article>`;
+    }
+
+    function destroyCharts() {
+      for (const chart of chartRegistry.values()) chart.destroy();
+      chartRegistry.clear();
+    }
+
+    function draw(id, type, labels, datasets, options = {}) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      if (!window.Chart) {
+        canvas.parentElement.innerHTML = "<p class='page-description'>Charts are unavailable. Check your connection and reload this page.</p>";
+        return;
+      }
+      const existing = chartRegistry.get(id);
+      if (existing) existing.destroy();
+      const base = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: datasets.length > 1 || type === "doughnut", labels: { color: "#b6c5d8", usePointStyle: true, boxWidth: 8 } },
+          tooltip: { backgroundColor: "#0a1422", borderColor: "#31435a", borderWidth: 1, titleColor: "#eef5ff", bodyColor: "#d2deee" }
+        },
+        scales: type === "doughnut" ? {} : {
+          x: { ticks: { color: "#91a2ba", maxRotation: 0, autoSkip: true }, grid: { color: "rgba(145,162,186,.09)" }, border: { display: false } },
+          y: { ticks: { color: "#91a2ba", callback: options.currency ? value => compactMoney.format(value) : undefined }, grid: { color: "rgba(145,162,186,.09)" }, border: { display: false }, beginAtZero: options.beginAtZero !== false }
+        }
+      };
+      const chart = new Chart(canvas, {
+        type,
+        data: { labels, datasets: datasets.map((dataset, index) => ({
+          borderWidth: type === "line" ? 2 : 0,
+          borderRadius: type === "bar" ? 5 : undefined,
+          pointRadius: type === "line" ? 2 : undefined,
+          tension: .3,
+          backgroundColor: type === "doughnut" ? palette.slice(0, datasets[0].data.length) : palette[index % palette.length],
+          borderColor: palette[index % palette.length],
+          ...dataset
+        })) },
+        options: { ...base, ...options.extra }
+      });
+      chartRegistry.set(id, chart);
+    }
+
+    function renderOverview() {
+      const daily = selected(table("vw_daily_city_performance"));
+      const nightOps = aggregateNight(table("vw_night_operations"));
+      const recentDaily = daily.filter(row => row.order_date.slice(0, 10) >= cutoff);
+      const recentNight = nightOps.filter(row => row.order_date.slice(0, 10) >= cutoff);
+      const recentProfit = selected(table("vw_night_city_profitability")).filter(row => row.order_date.slice(0, 10) >= cutoff);
+      const totalOrders = sum(daily, "total_orders");
+      const nightOrders = sum(recentDaily, "night_orders");
+      const nightContribution = sum(recentNight, "contribution_before_store_cost") - sum(recentProfit, "fixed_night_store_cost");
+      const contributionPerOrder = nightOrders ? nightContribution / nightOrders : 0;
+      const netGmv = sum(daily, "net_gmv");
+      const onTime = sum(nightOps, "on_time_orders") / (sum(nightOps, "total_orders") || 1);
+      const nightShare = nightOrders / (sum(recentDaily, "total_orders") || 1);
+
+      document.getElementById("overviewCards").innerHTML = [
+        card("Net GMV", money.format(netGmv), "Selected dates and cities"),
+        card("Delivered Orders", integer.format(totalOrders), "Selected dates and cities"),
+        card("Night Order Share", pct(nightShare * 100), "From 28 Sep 2026"),
+        card("Night On-Time Delivery", pct(onTime * 100), "00:00–04:00 IST"),
+        card("Night Contribution / Order", preciseMoney.format(contributionPerOrder), "After fixed night-store costs")
+      ].join("");
+
+      const byDate = groupSum(daily, "order_date", "total_orders");
+      const dates = [...byDate.keys()].sort();
+      draw("execTrend", "line", dates.map(date => date.slice(0, 10)), [{ label: "Delivered orders", data: dates.map(date => byDate.get(date)), fill: true, backgroundColor: "rgba(69,213,245,.10)" }]);
+      const byCityGmv = groupSum(daily, "city", "net_gmv");
+      const cities = [...byCityGmv.keys()].sort((a, b) => byCityGmv.get(b) - byCityGmv.get(a));
+      draw("cityGmv", "bar", cities, [{ label: "Net GMV", data: cities.map(city => byCityGmv.get(city)) }], { currency: true });
+      const dayOrders = sum(recentDaily, "day_orders");
+      draw("daypart", "doughnut", ["Day", "Night"], [{ label: "Orders", data: [dayOrders, nightOrders], backgroundColor: [palette[1], palette[0]], borderColor: "#142338", borderWidth: 4 }], { extra: { cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: "#b6c5d8", usePointStyle: true, padding: 20 } } } } });
+    }
+
+    function renderOperations() {
+      const nightRows = aggregateNight(table("vw_night_operations"));
+      const profitability = selected(table("vw_night_city_profitability"));
+      const orders = sum(nightRows, "total_orders");
+      const gmv = sum(nightRows, "gross_merchandise_value");
+      const onTime = sum(nightRows, "on_time_orders") / (orders || 1);
+      const refunds = sum(nightRows, "refunded_gmv") / (gmv || 1);
+      document.getElementById("operationsCards").innerHTML = [
+        card("Night Orders", integer.format(orders), "00:00–04:00 IST"),
+        card("Night AOV", preciseMoney.format(gmv / (orders || 1)), "Gross merchandise value / orders"),
+        card("Night On-Time Delivery", pct(onTime * 100), "Order-weighted"),
+        card("Night Refund Rate", pct(refunds * 100), "Refunded GMV / gross GMV")
+      ].join("");
+
+      const dailyNight = nightRows;
+      const byDate = groupSum(dailyNight, "order_date", "total_orders");
+      const dates = [...byDate.keys()].sort();
+      draw("nightTrend", "line", dates.map(date => date.slice(0, 10)), [{ label: "Night orders", data: dates.map(date => byDate.get(date)), fill: true, backgroundColor: "rgba(77,166,255,.11)" }]);
+      const cityOrders = groupSum(dailyNight, "city", "total_orders");
+      const cities = [...cityOrders.keys()].sort((a, b) => cityOrders.get(b) - cityOrders.get(a));
+      draw("nightCityOrders", "bar", cities, [{ label: "Night orders", data: cities.map(city => cityOrders.get(city)) }]);
+      const before = groupSum(dailyNight, "city", "contribution_before_store_cost");
+      const beforeCities = [...before.keys()].sort();
+      draw("cityContribution", "bar", beforeCities, [{ label: "Before fixed costs", data: beforeCities.map(city => before.get(city)) }], { currency: true });
+      const after = groupSum(profitability, "city", "contribution_after_store_cost");
+      const afterCities = [...after.keys()].sort();
+      draw("cityFinalContribution", "bar", afterCities, [{ label: "After fixed costs", data: afterCities.map(city => after.get(city)) }], { currency: true });
+    }
+
+    function experimentByGroup() {
+      const rows = table("vw_experiment_performance");
+      return {
+        control: rows.find(row => row.experiment_group === "control"),
+        treatment: rows.find(row => row.experiment_group === "free_delivery")
+      };
+    }
+
+    function renderExperiment() {
+      const { control, treatment } = experimentByGroup();
+      const lift = (treatment.night_orders_per_assigned_user / control.night_orders_per_assigned_user - 1) * 100;
+      const contributionChange = (treatment.contribution_per_assigned_user / control.contribution_per_assigned_user - 1) * 100;
+      const breakEven = (control.contribution_per_assigned_user - treatment.contribution_per_assigned_user) / treatment.night_orders_per_assigned_user;
+      document.getElementById("experimentCards").innerHTML = [
+        card("Night Order Frequency Lift", pct(lift), "Orders per assigned user"),
+        card("Break-even Delivery Fee", preciseMoney.format(breakEven), "Per treatment night order"),
+        card("Contribution / User Impact", pct(contributionChange), "Free delivery vs control")
+      ].join("");
+      const groups = ["Control", "Free delivery"];
+      const pair = key => [control[key], treatment[key]];
+      draw("conversion", "bar", groups, [{ label: "Night conversion", data: pair("night_order_conversion_percentage"), backgroundColor: [palette[1], palette[0]] }], { extra: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => pct(item.raw) } } }, scales: { y: { ticks: { color: "#91a2ba", callback: value => `${value}%` }, grid: { color: "rgba(145,162,186,.09)" }, border: { display: false } }, x: { ticks: { color: "#91a2ba" }, grid: { display: false }, border: { display: false } } } } });
+      draw("userContribution", "bar", groups, [{ label: "Contribution per user", data: pair("contribution_per_assigned_user"), backgroundColor: [palette[1], palette[0]] }], { currency: true });
+      draw("nightAov", "bar", groups, [{ label: "Night AOV", data: pair("night_aov"), backgroundColor: [palette[1], palette[0]] }], { currency: true });
+
+      const from = document.getElementById("dateFrom").value;
+      const to = document.getElementById("dateTo").value;
+      const weekly = table("vw_weekly_experiment_trends").filter(row => {
+        const date = row.experiment_week.slice(0, 10);
+        return (!from || date >= from) && (!to || date <= to);
+      });
+      const weeks = [...new Set(weekly.map(row => row.experiment_week))].sort();
+      const rowsFor = group => weeks.map(week => weekly.find(row => row.experiment_week === week && row.experiment_group === group));
+      const controls = rowsFor("control");
+      const treatments = rowsFor("free_delivery");
+      const weeklyLift = weeks.map((week, index) => {
+        const base = Number(controls[index]?.night_orders_per_assigned_user) || 0;
+        const value = Number(treatments[index]?.night_orders_per_assigned_user) || 0;
+        return base ? (value / base - 1) * 100 : 0;
+      });
+      draw("weeklyLift", "line", weeks.map(week => week.slice(0, 10)), [{ label: "Treatment lift", data: weeklyLift, fill: true, backgroundColor: "rgba(69,213,245,.10)" }], { extra: { scales: { y: { ticks: { color: "#91a2ba", callback: value => `${value}%` }, grid: { color: "rgba(145,162,186,.09)" }, border: { display: false } }, x: { ticks: { color: "#91a2ba", maxRotation: 0 }, grid: { display: false }, border: { display: false } } } } });
+      draw("weeklyConversion", "line", weeks.map(week => week.slice(0, 10)), [
+        { label: "Control", data: controls.map(row => row?.weekly_conversion_percentage ?? null) },
+        { label: "Free delivery", data: treatments.map(row => row?.weekly_conversion_percentage ?? null) }
+      ], { extra: { scales: { y: { ticks: { color: "#91a2ba", callback: value => `${value}%` }, grid: { color: "rgba(145,162,186,.09)" }, border: { display: false } }, x: { ticks: { color: "#91a2ba", maxRotation: 0 }, grid: { display: false }, border: { display: false } } } } });
+      draw("weeklyOrders", "line", weeks.map(week => week.slice(0, 10)), [
+        { label: "Control", data: controls.map(row => row?.night_orders_per_assigned_user ?? null) },
+        { label: "Free delivery", data: treatments.map(row => row?.night_orders_per_assigned_user ?? null) }
+      ]);
+    }
+
+    function renderCfo() {
+      const { control, treatment } = experimentByGroup();
+      const lift = (treatment.night_orders_per_assigned_user / control.night_orders_per_assigned_user - 1) * 100;
+      const breakEven = (control.contribution_per_assigned_user - treatment.contribution_per_assigned_user) / treatment.night_orders_per_assigned_user;
+      const contributionChange = (treatment.contribution_per_assigned_user / control.contribution_per_assigned_user - 1) * 100;
+      document.getElementById("cfoCards").innerHTML = [
+        card("Orders / User Lift", pct(lift), "Free delivery vs control"),
+        card("Contribution / User", `${preciseMoney.format(control.contribution_per_assigned_user)} → ${preciseMoney.format(treatment.contribution_per_assigned_user)}`, `${pct(contributionChange)} change`),
+        card("Break-even Delivery Fee", preciseMoney.format(breakEven), "Static, per treatment order")
+      ].join("");
+    }
+
+    function renderCurrentPage() {
+      destroyCharts();
+      if (currentPage === "overview") renderOverview();
+      if (currentPage === "operations") renderOperations();
+      if (currentPage === "experiment") renderExperiment();
+      if (currentPage === "cfo") renderCfo();
+    }
+
+    function setPage(pageName) {
+      currentPage = pageName;
+      document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === pageName));
+      document.querySelectorAll(".nav button").forEach(button => {
+        if (button.dataset.page === pageName) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      document.getElementById("dateFilters").hidden = pageName === "cfo";
+      document.getElementById("cityControl").hidden = pageName === "experiment";
+      renderCurrentPage();
+    }
+
+    async function init() {
+      const response = await fetch("./data.json");
+      if (!response.ok) throw new Error(`Report data could not be loaded (HTTP ${response.status}).`);
+      report = await response.json();
+      const dates = report.dateRange;
+      document.getElementById("dateFrom").min = dates.start;
+      document.getElementById("dateFrom").max = dates.end;
+      document.getElementById("dateFrom").value = dates.start;
+      document.getElementById("dateTo").min = dates.start;
+      document.getElementById("dateTo").max = dates.end;
+      document.getElementById("dateTo").value = dates.end;
+      const cities = [...new Set(table("vw_daily_city_performance").map(row => row.city))].sort();
+      for (const city of cities) {
+        const option = document.createElement("option");
+        option.value = city;
+        option.textContent = city;
+        document.getElementById("cityFilter").append(option);
+      }
+      document.querySelectorAll(".nav button").forEach(button => button.addEventListener("click", () => setPage(button.dataset.page)));
+      document.getElementById("dateFrom").addEventListener("change", renderCurrentPage);
+      document.getElementById("dateTo").addEventListener("change", renderCurrentPage);
+      document.getElementById("cityFilter").addEventListener("change", renderCurrentPage);
+      renderCurrentPage();
+    }
+
+    init().catch(error => {
+      document.querySelector("main").innerHTML = `<div class="note" role="alert">${error.message}</div>`;
+    });
+  </script>
+</body>
+</html>

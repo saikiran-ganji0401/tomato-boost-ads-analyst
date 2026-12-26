@@ -46,6 +46,14 @@ configured by default. To enable it, copy `.env.example` to `.env` and set the
 key locally; never commit `.env`. Without a key, `/api/ask` returns HTTP 503.
 LLM calls send the question and schema/metric instructions, not the source rows.
 
+## Zippto Night Owl Power BI report
+
+The four-page HTML recreation is in [`zippto_report/`](zippto_report/). It
+includes the report's summarized model data in `data.json`; the original PBIX
+file is excluded and is not published. The report data and HTML are public in
+this repository. See [`zippto_report/README.md`](zippto_report/README.md) for
+local preview and data-refresh instructions.
+
 ## Metric and analysis choices
 
 See `src/metric_definitions.yaml` and `DATA_DICTIONARY.md`. Headline GMV counts

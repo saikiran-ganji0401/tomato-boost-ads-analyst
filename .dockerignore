@@ -6,3 +6,5 @@ __pycache__
 data
 outputs
 tests
+zippto_report
+*.pbix
