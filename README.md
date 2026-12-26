@@ -48,6 +48,8 @@ LLM calls send the question and schema/metric instructions, not the source rows.
 
 ## Zippto Night Owl Power BI report
 
+Live report: <https://zippto-night-owl-dashboard-fx0f.onrender.com/>.
+
 The four-page HTML recreation is in [`zippto_report/`](zippto_report/). It
 includes the report's summarized model data in `data.json`; the original PBIX
 file is excluded and is not published. The report data and HTML are public in

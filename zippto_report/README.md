@@ -5,6 +5,8 @@ the Executive Overview, Night Operations, Experiment Analysis, and CFO
 Recommendations pages, with date and city filters where the source report
 supports them.
 
+Live report: <https://zippto-night-owl-dashboard-fx0f.onrender.com/>.
+
 The published `data.json` contains only summarized rows extracted from the
 embedded PBIX model. The original `.pbix` file is not included. The HTML report
 and its aggregate data are public when deployed from this repository.
